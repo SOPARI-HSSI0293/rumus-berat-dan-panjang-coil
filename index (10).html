@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="id"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0e14">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Kalkulator Steel Band</title>
+<style>
+:root{--bg:#0a0e14;--card:#131a24;--line:#223044;--text:#eaf1f9;--muted:#8a9bb0;--pri:#38bdf8;--acc:#ffa726;--bad:#ff5d6c;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-top:env(safe-area-inset-top)}
+main{padding:16px 16px calc(84px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto}
+h1{font-size:1rem;margin:4px 0 14px;letter-spacing:.04em}
+h1 small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:12px 0 6px;font-weight:600}
+label:first-child{margin-top:0}
+input,button{font:inherit;font-size:1.15rem;width:100%;border-radius:12px;border:1px solid var(--line);background:#0a1018;color:var(--text);padding:14px}
+input:focus,select:focus{outline:none;border-color:var(--pri)}
+.row{display:flex;gap:8px}.row>*{flex:1}.fit{flex:0 0 auto;width:auto}
+button{background:var(--pri);color:#03121c;font-weight:700;border:none;min-height:50px}
+button.sec{background:#162131;color:var(--text);border:1px solid var(--line)}
+.res{text-align:center;border-color:#3d2f18;background:radial-gradient(circle at 50% 40%,rgba(255,167,38,.14),transparent 70%),var(--card)}
+.res .t{color:var(--muted);font-size:.8rem;letter-spacing:.12em;text-transform:uppercase}
+.big{font-size:clamp(3.2rem,18vw,5rem);font-weight:900;color:var(--acc);line-height:1.1;margin:6px 0;font-variant-numeric:tabular-nums;word-break:break-all}
+.big.idle{color:#2b3a4e}.big.zero{color:var(--bad)}
+.u{color:var(--muted);font-weight:600}
+.det{color:var(--muted);font-size:.9rem;margin-top:8px;line-height:1.5}.det b{color:var(--text)}
+.err{color:var(--bad);font-size:.9rem;min-height:1.1em;margin-top:8px;font-weight:600}
+.f{font-family:ui-monospace,monospace;font-size:.78rem;color:var(--muted);margin-top:4px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0d131c;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;color:var(--muted);border-radius:0;font-size:.7rem;padding:8px 2px;min-height:62px;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.2}
+nav button b{font-size:1.15rem}
+nav button.on{color:var(--pri)}
+.hide{display:none}
+video{width:100%;border-radius:12px;background:#000;display:none;margin-top:10px}
+.grid{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);font-size:.95rem}
+.grid span{color:var(--muted)}.grid b{text-align:right;word-break:break-all}
+.foot{text-align:center;color:var(--muted);font-size:.75rem;opacity:.7}
+</style></head><body>
+<main>
+<section id="p0"></section><section id="p1" class="hide"></section><section id="p2" class="hide"></section>
+<div class="foot">Kalkulator Steel Band V1.0 &copy; Sopari 2026</div>
+</main>
+<nav id="nav"></nav>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=(n,d=3)=>Number(n).toLocaleString('id-ID',{maximumFractionDigits:d});
+const PI=3.14; // sama dengan rumus Excel (3.14)
+// Rumus identik Excel; diameter mm -> m, lalu dikuadratkan (kolom C & F di Excel)
+const sq=mm=>Math.pow(mm/1000,2);
+const safe=v=>isFinite(v)?v:0; // = IF(ISERROR(..),0,..)
+const CALCS=[
+ {tab:'Berat',ico:'⚖️',title:'1. Mencari Berat (W)',sub:'Steel band',
+  inputs:[['do','Diameter luar (mm)','1300'],['di','Diameter dalam (mm)','508'],['h','Lebar plat (mm)','118.9']],
+  unit:'Kg',rl:'Berat (W)',
+  f:'W = 7,85 × π × {(Do²/4) − (Di²/4)} × H',
+  fn:v=>safe(7.85*PI*((sq(v.do)/4)-(sq(v.di)/4))*v.h),d:0,
+  det:v=>`Do² = ${fmt(sq(v.do),6)} · Di² = ${fmt(sq(v.di),6)}`},
+ {tab:'Panjang',ico:'📏',title:'2. Mencari Panjang (L)',sub:'Steel band, dari berat',
+  inputs:[['w','Berat (Kg)','209'],['h','Lebar plat (mm)','116'],['t','Tebal plat (mm)','3.2']],
+  unit:'m',rl:'Panjang (L)',
+  f:'L = W / (7,85 × H × t)  (H dalam m)',
+  fn:v=>safe(v.w/(7.85*(v.h/1000)*v.t)),d:2,det:()=>''},
+ {tab:'Panjang 2',ico:'📐',title:'3. Mencari Panjang (L)',sub:'Jika berat tidak diketahui',
+  inputs:[['do','Diameter luar (mm)','1152'],['di','Diameter dalam (mm)','508'],['t','Tebal plat (mm)','1']],
+  unit:'m',rl:'Panjang (L)',
+  f:'L = π/4 × (Do² − Di²) / t',
+  fn:v=>safe(((PI/4)*((sq(v.do)-sq(v.di))/v.t))*1000),d:2,
+  det:v=>`Do² = ${fmt(sq(v.do),6)} · Di² = ${fmt(sq(v.di),6)}`}
+];
+CALCS.forEach((c,i)=>{
+  $('p'+i).innerHTML=`<h1>${c.title}<small>${c.sub}</small></h1>
+  <div class="card">${c.inputs.map(([k,l,ph])=>`<label for="c${i}${k}">${l}</label><input id="c${i}${k}" type="number" inputmode="decimal" min="0" step="any" placeholder="mis. ${ph}">`).join('')}
+  <div class="f">${c.f}</div></div>
+  <div class="card res"><div class="t">${c.rl}</div><div class="big idle" id="r${i}">–</div><div class="u">${c.unit}</div><div class="det" id="d${i}">Isi semua kolom.</div>
+  <button class="sec" id="x${i}" type="button" style="margin-top:14px">Reset</button></div>`;
+  const run=()=>{
+    const v={};let ok=true;
+    c.inputs.forEach(([k])=>{const n=parseFloat($(`c${i}${k}`).value);v[k]=n;if(!isFinite(n)||n<0)ok=false});
+    const r=$('r'+i),d=$('d'+i);
+    if(!ok){r.className='big idle';r.textContent='–';d.textContent='Isi semua kolom.';return}
+    const out=c.fn(v);
+    r.textContent=fmt(out,c.d);r.className='big'+(out===0?' zero':'');
+    d.innerHTML=(out===0?'Hasil 0 (input tidak valid / pembagi 0)<br>':'')+c.det(v);
+  };
+  c.inputs.forEach(([k])=>$(`c${i}${k}`).addEventListener('input',run));
+  $('x'+i).onclick=()=>{c.inputs.forEach(([k])=>$(`c${i}${k}`).value='');run();$(`c${i}${c.inputs[0][0]}`).focus()};
+});
+// Navigasi bawah
+const tabs=[...CALCS.map(c=>[c.ico,c.tab])];
+$('nav').innerHTML=tabs.map((t,i)=>`<button type="button" data-i="${i}" style="flex:1"><b>${t[0]}</b>${t[1]}</button>`).join('');
+function show(i){
+  for(let k=0;k<3;k++){$('p'+k).classList.toggle('hide',k!==i)}
+  [...$('nav').children].forEach((b,k)=>b.classList.toggle('on',k===i));
+  window.scrollTo(0,0);
+}
+$('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)});
+show(1); // Menu 2 = tampilan awal (default)
+
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script></body></html>
