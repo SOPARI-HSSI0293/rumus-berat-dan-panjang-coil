@@ -40,8 +40,10 @@ video{width:100%;border-radius:12px;background:#000;display:none;margin-top:10px
 .grid{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);font-size:.95rem}
 .grid span{color:var(--muted)}.grid b{text-align:right;word-break:break-all}
 .foot{text-align:center;color:var(--muted);font-size:.75rem;opacity:.7}
+.ins{display:none;align-items:center;gap:10px;background:#10263a;border:1px solid var(--pri);border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:.85rem;line-height:1.4}.ins button{width:auto;flex:0 0 auto;min-height:40px;padding:8px 14px;font-size:.9rem}.ins span{flex:1}
 </style></head><body>
 <main>
+<div class="ins" id="ins"><span id="insTxt">Pasang sebagai aplikasi di HP Anda.</span><button type="button" id="insBtn">Pasang</button></div>
 <section id="p0"></section><section id="p1" class="hide"></section><section id="p2" class="hide"></section>
 <div class="foot">Kalkulator Steel Band V1.0 &copy; Sopari 2026</div>
 </main>
@@ -101,5 +103,16 @@ function show(i){
 $('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)});
 show(1); // Menu 2 = tampilan awal (default)
 
+
+// Tombol pasang aplikasi
+let dp=null;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+function showIns(txt,btn){ if(standalone)return; $('insTxt').textContent=txt; $('insBtn').style.display=btn?'':'none'; $('ins').style.display='flex'; }
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;showIns('Pasang sebagai aplikasi di HP Anda.',true)});
+$('insBtn').onclick=async()=>{ if(!dp)return; dp.prompt(); await dp.userChoice; dp=null; $('ins').style.display='none'; };
+addEventListener('appinstalled',()=>{$('ins').style.display='none'});
+if(ios&&!standalone)showIns('iPhone: ketuk ikon Bagikan (kotak berpanah) lalu pilih "Tambah ke Layar Utama".',false);
+else setTimeout(()=>{ if(!dp&&!standalone)showIns('Jika tombol Pasang tidak muncul: buka menu ⋮ browser lalu pilih "Tambahkan ke layar utama" / "Instal aplikasi".',false) },3000);
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script></body></html>
