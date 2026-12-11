@@ -41,13 +41,15 @@ video{width:100%;border-radius:12px;background:#000;display:none;margin-top:10px
 .grid span{color:var(--muted)}.grid b{text-align:right;word-break:break-all}
 .foot{text-align:center;color:var(--muted);font-size:.75rem;opacity:.7}
 .ins{display:none;align-items:center;gap:10px;background:#10263a;border:1px solid var(--pri);border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:.85rem;line-height:1.4}.ins button{width:auto;flex:0 0 auto;min-height:40px;padding:8px 14px;font-size:.9rem}.ins span{flex:1}
+.ins button.sec{padding:8px 12px;min-height:40px}.gd{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:20;display:flex;align-items:flex-end}.gd.hide{display:none}.sheet{background:var(--card);border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));width:100%;max-height:88vh;overflow:auto;max-width:520px;margin:0 auto}.sheet ol{padding-left:22px;line-height:1.7;margin:8px 0}.sheet li{margin-bottom:6px}.sheet .warn{background:#3d2f18;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:.9rem}.chk{font-size:.85rem;line-height:1.8;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
 </style></head><body>
 <main>
-<div class="ins" id="ins"><span id="insTxt">Pasang sebagai aplikasi di HP Anda.</span><button type="button" id="insBtn">Pasang</button></div>
+<div class="ins" id="ins"><span id="insTxt">📲 Pasang sebagai aplikasi di layar utama HP</span><button type="button" id="insBtn">Pasang</button><button type="button" class="sec" id="insX" aria-label="Tutup">✕</button></div>
 <section id="p0"></section><section id="p1" class="hide"></section><section id="p2" class="hide"></section>
 <div class="foot">Kalkulator Steel Band V1.0 &copy; Sopari 2026</div>
 </main>
 <nav id="nav"></nav>
+
 <script>
 const $=id=>document.getElementById(id);
 const fmt=(n,d=3)=>Number(n).toLocaleString('id-ID',{maximumFractionDigits:d});
@@ -104,15 +106,18 @@ $('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)sh
 show(1); // Menu 2 = tampilan awal (default)
 
 
-// Tombol pasang aplikasi
+// ===== Pasang aplikasi =====
+// Kotak "Pasang" hanya muncul jika browser menyatakan aplikasi BISA dipasang
+// (artinya belum terpasang di HP ini). Jika sudah terpasang, kotak tidak muncul.
 let dp=null;
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
-function showIns(txt,btn){ if(standalone)return; $('insTxt').textContent=txt; $('insBtn').style.display=btn?'':'none'; $('ins').style.display='flex'; }
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;showIns('Pasang sebagai aplikasi di HP Anda.',true)});
-$('insBtn').onclick=async()=>{ if(!dp)return; dp.prompt(); await dp.userChoice; dp=null; $('ins').style.display='none'; };
-addEventListener('appinstalled',()=>{$('ins').style.display='none'});
-if(ios&&!standalone)showIns('iPhone: ketuk ikon Bagikan (kotak berpanah) lalu pilih "Tambah ke Layar Utama".',false);
-else setTimeout(()=>{ if(!dp&&!standalone)showIns('Jika tombol Pasang tidak muncul: buka menu ⋮ browser lalu pilih "Tambahkan ke layar utama" / "Instal aplikasi".',false) },3000);
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+const hideIns=()=>{$('ins').style.display='none'};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;if(!standalone)$('ins').style.display='flex'});
+$('insBtn').onclick=async()=>{if(!dp)return;dp.prompt();try{await dp.userChoice}catch(e){}dp=null;hideIns()};
+$('insX').onclick=hideIns;
+addEventListener('appinstalled',hideIns);
+// iPhone tidak punya tombol pasang otomatis: tampilkan petunjuk singkat
+if(isIOS&&!standalone){$('insTxt').textContent='Pasang: ketuk ikon Bagikan lalu "Tambah ke Layar Utama"';$('insBtn').style.display='none';$('ins').style.display='flex'}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script></body></html>
